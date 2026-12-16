@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ventas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#c2547a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ventas">
+<style>
+:root{--bg:#faf7f4;--card:#fff;--ink:#2a2420;--mut:#8a7f76;--ac:#c2547a;--ok:#2f8f5b;--bad:#c0392b;--ln:#eae3dc}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:auto;padding:16px}
+h2{margin:4px 0 14px;font-size:20px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input,select{width:100%;padding:12px;font-size:17px;border:1px solid var(--ln);border-radius:10px;background:#fff}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:11px 4px;font-size:14px;border:1px solid var(--ln);border-radius:10px;background:#fff}
+.seg button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.btn{width:100%;padding:14px;font-size:17px;border:0;border-radius:12px;background:var(--ac);color:#fff;margin-top:16px}
+.btn.s{width:auto;padding:9px 14px;font-size:14px;margin:0}.btn.g{background:#fff;color:var(--ac);border:1px solid var(--ac)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mut{color:var(--mut);font-size:13px}.debe{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.prev{margin-top:10px;font-weight:600}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.pay{display:none;gap:8px;margin-top:10px}.pay.open{display:flex}.pay input{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:14px 4px 18px;border:0;background:none;font-size:14px;color:var(--mut)}nav button.on{color:var(--ac);font-weight:700}
+.sum{display:flex;gap:8px;margin-bottom:12px}.sum div{flex:1;text-align:center}.sum b{display:block;font-size:17px}
+#st{font-size:13px;text-align:center;padding:6px;border-radius:8px;margin-bottom:10px;background:#fff3d6;color:#7a5b00;display:none}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90%}
+</style></head><body>
+<div id="toast"></div>
+<main>
+<div id="st"></div>
+<section id="v-nueva"><h2>Nueva venta</h2><div class="card">
+<label>Canal</label><div class="seg" id="canal"></div>
+<div id="wCli"><label>Cliente</label><input id="cli" placeholder="Nombre" autocomplete="off">
+<label>WhatsApp (opcional, con código de área, sin 0 ni 15)</label><input id="tel" type="tel" inputmode="tel" placeholder="3511234567"></div>
+<label>Cantidad de prendas</label><input id="pre" type="number" inputmode="numeric" min="1">
+<label>Total ($)</label><input id="tot" type="number" inputmode="numeric" min="1">
+<div id="wPag"><label>Pagó ahora ($)</label><input id="pag" type="number" inputmode="numeric" min="0" placeholder="0">
+<div class="acts"><button class="btn s g" id="todo">Pagó todo</button></div>
+<div class="prev" id="prev"></div></div>
+<button class="btn" id="save">Guardar venta</button></div></section>
+<section id="v-deu" hidden><h2>Quién me debe</h2><div id="deu"></div></section>
+<section id="v-his" hidden><h2>Historial</h2>
+<div class="row" style="gap:8px;margin-bottom:12px"><select id="fc"></select><select id="fm"><option value="">Todo</option><option value="mes">Este mes</option></select></div>
+<div class="card sum" id="sum"></div><div id="his"></div></section>
+</main>
+<nav><button data-t="nueva" class="on">➕ Venta</button><button data-t="deu">💸 Deudores</button><button data-t="his">📒 Historial</button></nav>
+<script>
+// 1) Pegá acá la URL de tu implementación de Apps Script (termina en /exec)
+const API='https://script.google.com/macros/s/AKfycbwe_uEXksH6LHH1XCT9LlC3JBimDEoX2Ip_J6wlz-A-Hs6AjK1UBFPRLiq7TXNVkud7Zg/exec';
+
+const CANALES=['En persona','Grupo de WhatsApp','Feria'];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S=ld('d',[]),Q=ld('q',[]),canal=CANALES[0],busy=false;
+const money=n=>'$'+Math.round(n).toLocaleString('es-AR');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fdate=f=>f.split('-').reverse().join('/');
+const uid=()=>crypto.randomUUID().replace(/-/g,'').slice(0,10);
+const today=()=>new Date().toLocaleDateString('sv-SE');
+const nt=t=>{const d=String(t||'').replace(/\D/g,'').replace(/^0+/,'');return d?(d.startsWith('54')?d:'549'+d):''};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3000)}
+
+async function call(b){
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...b,key:localStorage.getItem('k')||''})});
+ return r.json();
+}
+function askKey(){const k=prompt('Clave de acceso:');if(k){localStorage.setItem('k',k.trim());setTimeout(sync,0)}}
+async function sync(){
+ if(busy||API.startsWith('PEGAR'))return;busy=true;status();
+ try{
+  while(Q.length){
+   const op=Q[0],r=await call({action:op.t,...op.d});
+   if(r.auth){askKey();return}
+   if(r.ok===false)toast('No se pudo guardar: '+r.error);
+   Q.shift();sv('q',Q);
+   if(r.data){S=r.data;sv('d',S)}
+  }
+  const r=await call({action:'list'});
+  if(r.auth){askKey();return}
+  if(r.ok){S=r.data;sv('d',S)}
+ }catch(e){/* sin conexión: queda en cola */}
+ finally{busy=false;status();render()}
+}
+function status(){const e=$('#st'),n=Q.length;
+ e.style.display=(n||!navigator.onLine)?'block':'none';
+ e.textContent=(!navigator.onLine?'Sin conexión · ':'')+(n?n+' pendiente'+(n>1?'s':'')+' de sincronizar':'los datos se guardan en el celular')}
+
+function view(){
+ const m=S.map(v=>({...v})),by=Object.fromEntries(m.map(v=>[v.id,v]));
+ Q.forEach(o=>{
+  if(o.t==='venta'){if(!by[o.d.id]){const v={id:o.d.id,fecha:o.d.fecha,canal:o.d.canal,cliente:o.d.cliente,prendas:+o.d.prendas,total:+o.d.total,pagado:+o.d.pago||0,tel:o.d.tel||'',pend:1};m.push(v);by[v.id]=v}}
+  else if(by[o.d.vid])by[o.d.vid].pagado+=+o.d.monto;
+ });
+ return m;
+}
+const name=v=>v.cliente||'Cliente de feria';
+function render(){
+ const D=view();
+ const deb=D.filter(v=>v.total-v.pagado>0).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ const typing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#deu');
+ if(!typing)$('#deu').innerHTML=deb.length?`<div class="mut" style="margin-bottom:10px">Pendiente total: <b>${money(deb.reduce((s,v)=>s+v.total-v.pagado,0))}</b></div>`+deb.map(v=>{const s=v.total-v.pagado;return `<div class="card"><div class="row"><b>${esc(name(v))}${v.pend?' ⏳':''}</b><span class="debe">Debe ${money(s)}</span></div>
+ <div class="mut">${v.prendas} prendas · ${fdate(v.fecha)} · ${esc(v.canal)} · total ${money(v.total)}</div>
+ <div class="acts"><button class="btn s" data-pay="${v.id}">Registrar pago</button>${v.cliente?`<button class="btn s g" data-wa="${v.id}">Recordar${v.tel?'':' (sin nº)'}</button>`:''}</div>
+ <div class="pay" id="p-${v.id}"><input type="number" inputmode="numeric" value="${s}" max="${s}"><button class="btn s" data-ok="${v.id}">Guardar</button></div></div>`}).join(''):'<div class="card mut">No hay deudas pendientes 🎉</div>';
+ const fc=$('#fc'),cur=fc.value;fc.innerHTML='<option value="">Todos los canales</option>'+CANALES.map(c=>`<option>${c}</option>`).join('');fc.value=cur;
+ const mes=today().slice(0,7);
+ const L=D.filter(v=>(!fc.value||v.canal===fc.value)&&($('#fm').value!=='mes'||v.fecha.startsWith(mes))).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+ const T=L.reduce((a,v)=>({t:a.t+v.total,p:a.p+v.pagado}),{t:0,p:0});
+ $('#sum').innerHTML=`<div><span class="mut">Vendido</span><b>${money(T.t)}</b></div><div><span class="mut">Cobrado</span><b class="ok">${money(T.p)}</b></div><div><span class="mut">Falta</span><b class="debe">${money(T.t-T.p)}</b></div>`;
+ $('#his').innerHTML=L.map(v=>{const s=v.total-v.pagado;return `<div class="card"><div class="row"><b>${esc(name(v))}${v.pend?' ⏳':''}</b><span class="${s>0?'debe':'ok'}">${s>0?'Debe '+money(s):'Pagado'}</span></div><div class="mut">${fdate(v.fecha)} · ${esc(v.canal)} · ${v.prendas} prendas · ${money(v.total)}</div></div>`}).join('')||'<div class="card mut">Sin ventas</div>';
+}
+function prev(){const t=+$('#tot').value||0,p=+$('#pag').value||0;$('#prev').innerHTML=t?(t-p>0?`Queda debiendo <span class="debe">${money(t-p)}</span>`:'<span class="ok">Pagado completo</span>'):''}
+function setCanal(c){canal=c;$$('#canal button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));$('#wCli').style.display=$('#wPag').style.display=c==='Feria'?'none':'block'}
+$('#canal').innerHTML=CANALES.map(c=>`<button data-c="${c}">${c==='Grupo de WhatsApp'?'Grupo WhatsApp':c}</button>`).join('');
+$('#canal').onclick=e=>{if(e.target.dataset.c)setCanal(e.target.dataset.c)};setCanal(canal);
+$('#tot').oninput=$('#pag').oninput=prev;$('#todo').onclick=()=>{$('#pag').value=$('#tot').value;prev()};
+$('#save').onclick=()=>{
+ const f=canal==='Feria',cli=$('#cli').value.trim(),pre=+$('#pre').value,tot=+$('#tot').value,pag=f?tot:(+$('#pag').value||0),tel=f?'':nt($('#tel').value);
+ if(!f&&!cli)return toast('Falta el nombre del cliente');
+ if(!(pre>0)||!(tot>0))return toast('Revisá cantidad y total');
+ if(pag<0||pag>tot)return toast('El pago no puede superar el total');
+ if(!f&&$('#tel').value&&tel.length<12)return toast('Revisá el WhatsApp');
+ Q.push({t:'venta',d:{id:uid(),fecha:today(),canal,cliente:cli,prendas:pre,total:tot,pago:pag,tel}});sv('q',Q);
+ ['#cli','#tel','#pre','#tot','#pag'].forEach(s=>$(s).value='');prev();toast('Venta guardada ✓');render();status();sync();
+};
+$('#deu').onclick=e=>{const d=e.target.dataset;
+ if(d.pay)$('#p-'+d.pay).classList.toggle('open');
+ if(d.ok){const m=+$('#p-'+d.ok+' input').value;if(!(m>0))return toast('Monto inválido');
+  Q.push({t:'pago',d:{vid:d.ok,monto:m,pid:uid(),fecha:today()}});sv('q',Q);toast('Pago registrado ✓');render();status();sync()}
+ if(d.wa){const v=view().find(x=>x.id===d.wa);open('https://wa.me/'+v.tel+'?text='+encodeURIComponent(`Hola ${v.cliente}! Te recuerdo que quedó pendiente ${money(v.total-v.pagado)} de tu compra del ${fdate(v.fecha)}. ¡Gracias!`))}};
+$('#fc').onchange=$('#fm').onchange=render;
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));['nueva','deu','his'].forEach(t=>$('#v-'+t).hidden=t!==b.dataset.t)});
+addEventListener('online',()=>{status();sync()});addEventListener('offline',status);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setInterval(()=>{if(Q.length)sync()},30000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+render();status();sync();
+</script></body></html>
