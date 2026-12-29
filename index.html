@@ -35,7 +35,8 @@ input,select{width:100%;padding:12px;font-size:17px;border:1px solid var(--ln);b
 .menu a:hover,.menu button:hover{background:var(--bg)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;padding:14px 4px 18px;border:0;background:none;font-size:14px;color:var(--mut)}nav button.on{color:var(--ac);font-weight:700}
-.sum{display:flex;gap:8px;margin-bottom:12px}.sum div{flex:1;text-align:center}.sum b{display:block;font-size:17px}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.sum div{text-align:center}.sum b{display:block;font-size:17px}
+.history-item summary{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;cursor:pointer;list-style:none}.history-item summary::-webkit-details-marker{display:none}.history-item summary::marker{content:""}.history-item summary>b{min-width:0;overflow-wrap:anywhere}.history-values{display:flex;flex-shrink:0;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}.history-total{font-size:inherit}.history-details{margin-top:8px;padding-top:8px;border-top:1px solid var(--ln);line-height:1.6}
 #st{font-size:13px;text-align:center;padding:6px;border-radius:8px;margin-bottom:10px;background:#fff3d6;color:#7a5b00;display:none}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90%}
 </style></head><body>
@@ -124,9 +125,9 @@ function render(){
  const fc=$('#fc'),cur=fc.value;fc.innerHTML='<option value="">Todos los canales</option>'+CANALES.map(c=>`<option>${c}</option>`).join('');fc.value=cur;
  const mes=today().slice(0,7);
  const L=D.filter(v=>(!fc.value||v.canal===fc.value)&&($('#fm').value!=='mes'||v.fecha.startsWith(mes))).sort((a,b)=>b.fecha.localeCompare(a.fecha));
- const T=L.reduce((a,v)=>({t:a.t+v.total,p:a.p+v.pagado}),{t:0,p:0});
- $('#sum').innerHTML=`<div><span class="mut">Vendido</span><b>${money(T.t)}</b></div><div><span class="mut">Cobrado</span><b class="ok">${money(T.p)}</b></div><div><span class="mut">Falta</span><b class="debe">${money(T.t-T.p)}</b></div>`;
- $('#his').innerHTML=L.map(v=>{const s=v.total-v.pagado;return `<div class="card"><div class="row"><b>${esc(name(v))}${v.pend?' ⏳':''}</b><span class="${s>0?'debe':'ok'}">${s>0?'Debe '+money(s):'Pagado'}</span></div><div class="mut">${fdate(v.fecha)} · ${esc(v.canal)} · ${v.prendas} prendas · ${money(v.total)}</div></div>`}).join('')||'<div class="card mut">Sin ventas</div>';
+ const T=L.reduce((a,v)=>({t:a.t+v.total,p:a.p+v.pagado,r:a.r+(Number(v.prendas)||0)}),{t:0,p:0,r:0});
+ $('#sum').innerHTML=`<div><span class="mut">Prendas vendidas</span><b>${T.r}</b></div><div><span class="mut">Vendido</span><b>${money(T.t)}</b></div><div><span class="mut">Cobrado</span><b class="ok">${money(T.p)}</b></div><div><span class="mut">Falta</span><b class="debe">${money(T.t-T.p)}</b></div>`;
+ $('#his').innerHTML=L.map(v=>{const s=v.total-v.pagado;return `<details class="card history-item"><summary><b>${esc(name(v))}${v.pend?' ⏳':''}</b><span class="history-values"><strong class="history-total">${money(v.total)}</strong><span class="history-status ${s>0?'debe':'ok'}">${s>0?'Debe '+money(s):'Pagado'}</span></span></summary><div class="history-details mut">${fdate(v.fecha)} · ${esc(v.canal)}<br>${v.prendas} prendas · Pagó ${money(v.pagado)}</div></details>`}).join('')||'<div class="card mut">Sin ventas</div>';
 }
 function prev(){const t=+$('#tot').value||0,p=+$('#pag').value||0;$('#prev').innerHTML=t?(t-p>0?`Queda debiendo <span class="debe">${money(t-p)}</span>`:'<span class="ok">Pagado completo</span>'):''}
 function setCanal(c){canal=c;$$('#canal button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));$('#wCli').style.display=$('#wPag').style.display=c==='Feria'?'none':'block'}
