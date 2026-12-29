@@ -25,6 +25,14 @@ input,select{width:100%;padding:12px;font-size:17px;border:1px solid var(--ln);b
 .mut{color:var(--mut);font-size:13px}.debe{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
 .prev{margin-top:10px;font-weight:600}
 .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.pay{display:none;gap:8px;margin-top:10px}.pay.open{display:flex}.pay input{flex:1}
+.edit-panel{display:none;margin-top:10px}.edit-panel.open{display:block}.edit-panel label{margin:10px 0 4px}.edit-panel input{padding:9px;font-size:16px}
+.debt-item summary{cursor:pointer}.debt-item summary>span:first-child{min-width:0;overflow-wrap:anywhere}.debt-item summary>span:last-child{white-space:nowrap}.debt-details{padding-top:8px}
+.topbar{display:flex;align-items:center;justify-content:space-between;position:relative;margin:4px 0 14px}
+.topbar h2{margin:0}
+.menu-toggle{width:44px;height:44px;border:1px solid var(--ln);border-radius:10px;background:#fff;color:var(--ink);font-size:22px;line-height:1}
+.menu{position:absolute;top:50px;right:0;z-index:8;min-width:190px;padding:6px;background:#fff;border:1px solid var(--ln);border-radius:10px;box-shadow:0 8px 24px #2a242026;display:none}
+.menu.open{display:block}.menu a,.menu button{display:block;width:100%;padding:12px;border:0;border-radius:7px;background:#fff;color:var(--ink);text-align:left;text-decoration:none;font:inherit}
+.menu a:hover,.menu button:hover{background:var(--bg)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;padding:14px 4px 18px;border:0;background:none;font-size:14px;color:var(--mut)}nav button.on{color:var(--ac);font-weight:700}
 .sum{display:flex;gap:8px;margin-bottom:12px}.sum div{flex:1;text-align:center}.sum b{display:block;font-size:17px}
@@ -33,8 +41,10 @@ nav button{flex:1;padding:14px 4px 18px;border:0;background:none;font-size:14px;
 </style></head><body>
 <div id="toast"></div>
 <main>
+<div class="topbar"><h2 id="pageTitle">Nueva venta</h2><button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mainMenu">☰</button>
+<div class="menu" id="mainMenu"><a href="https://docs.google.com/spreadsheets/d/1uwpW5sPB3E9dxRXhCv03RAa6ht_r_hkIgEh5XBwq6z4/edit?gid=15332312#gid=15332312" target="_blank" rel="noopener">Abrir planilla ↗</a><button type="button" id="syncNow">Sincronizar ahora</button></div></div>
 <div id="st"></div>
-<section id="v-nueva"><h2>Nueva venta</h2><div class="card">
+<section id="v-nueva"><div class="card">
 <label>Canal</label><div class="seg" id="canal"></div>
 <div id="wCli"><label>Cliente</label><input id="cli" placeholder="Nombre" autocomplete="off">
 <label>WhatsApp (opcional, con código de área, sin 0 ni 15)</label><input id="tel" type="tel" inputmode="tel" placeholder="3511234567"></div>
@@ -44,8 +54,8 @@ nav button{flex:1;padding:14px 4px 18px;border:0;background:none;font-size:14px;
 <div class="acts"><button class="btn s g" id="todo">Pagó todo</button></div>
 <div class="prev" id="prev"></div></div>
 <button class="btn" id="save">Guardar venta</button></div></section>
-<section id="v-deu" hidden><h2>Quién me debe</h2><div id="deu"></div></section>
-<section id="v-his" hidden><h2>Historial</h2>
+<section id="v-deu" hidden><div id="deu"></div></section>
+<section id="v-his" hidden>
 <div class="row" style="gap:8px;margin-bottom:12px"><select id="fc"></select><select id="fm"><option value="">Todo</option><option value="mes">Este mes</option></select></div>
 <div class="card sum" id="sum"></div><div id="his"></div></section>
 </main>
@@ -96,7 +106,8 @@ function view(){
  const m=S.map(v=>({...v})),by=Object.fromEntries(m.map(v=>[v.id,v]));
  Q.forEach(o=>{
   if(o.t==='venta'){if(!by[o.d.id]){const v={id:o.d.id,fecha:o.d.fecha,canal:o.d.canal,cliente:o.d.cliente,prendas:+o.d.prendas,total:+o.d.total,pagado:+o.d.pago||0,tel:o.d.tel||'',pend:1};m.push(v);by[v.id]=v}}
-  else if(by[o.d.vid])by[o.d.vid].pagado+=+o.d.monto;
+   else if(o.t==='pago'&&by[o.d.vid])by[o.d.vid].pagado+=+o.d.monto;
+   else if(o.t==='editar'&&by[o.d.id]){by[o.d.id].prendas=+o.d.prendas;by[o.d.id].total=+o.d.total}
  });
  return m;
 }
@@ -104,11 +115,12 @@ const name=v=>v.cliente||'Cliente de feria';
 function render(){
  const D=view();
  const deb=D.filter(v=>v.total-v.pagado>0).sort((a,b)=>a.fecha.localeCompare(b.fecha));
- const typing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#deu');
- if(!typing)$('#deu').innerHTML=deb.length?`<div class="mut" style="margin-bottom:10px">Pendiente total: <b>${money(deb.reduce((s,v)=>s+v.total-v.pagado,0))}</b></div>`+deb.map(v=>{const s=v.total-v.pagado;return `<div class="card"><div class="row"><b>${esc(name(v))}${v.pend?' ⏳':''}</b><span class="debe">Debe ${money(s)}</span></div>
+ const active=document.activeElement,typing=active&&active.closest&&active.closest('#deu')&&/^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName);
+ if(!typing)$('#deu').innerHTML=deb.length?`<div class="mut" style="margin-bottom:10px">Pendiente total: <b>${money(deb.reduce((s,v)=>s+v.total-v.pagado,0))}</b></div>`+deb.map(v=>{const s=v.total-v.pagado;return `<details class="card debt-item"><summary class="row"><span><b>${esc(name(v))}${v.pend?' ⏳':''}</b><span class="mut"> · Pagó ${money(v.pagado)}</span></span><span class="debe">Debe ${money(s)}</span></summary><div class="debt-details">
  <div class="mut">${v.prendas} prendas · ${fdate(v.fecha)} · ${esc(v.canal)} · total ${money(v.total)}</div>
- <div class="acts"><button class="btn s" data-pay="${v.id}">Registrar pago</button>${v.cliente?`<button class="btn s g" data-wa="${v.id}">Recordar${v.tel?'':' (sin nº)'}</button>`:''}</div>
- <div class="pay" id="p-${v.id}"><input type="number" inputmode="numeric" value="${s}" max="${s}"><button class="btn s" data-ok="${v.id}">Guardar</button></div></div>`}).join(''):'<div class="card mut">No hay deudas pendientes 🎉</div>';
+ <div class="acts"><button class="btn s" data-pay="${v.id}">Registrar pago</button><button class="btn s g" data-edit="${v.id}">Editar</button></div>
+ <div class="pay" id="p-${v.id}"><input type="number" inputmode="numeric" value="${s}" max="${s}"><button class="btn s" data-ok="${v.id}">Guardar</button></div>
+ <div class="edit-panel" id="e-${v.id}"><label>Cantidad de prendas<input type="number" min="1" step="1" inputmode="numeric" id="e-pre-${v.id}" value="${v.prendas}"></label><label>Total ($)<input type="number" min="1" step="1" inputmode="numeric" id="e-tot-${v.id}" value="${v.total}"></label><div class="acts"><button class="btn s" data-save-edit="${v.id}">Guardar cambios</button><button class="btn s g" data-cancel-edit="${v.id}">Cancelar</button></div></div></div></details>`}).join(''):'<div class="card mut">No hay deudas pendientes 🎉</div>';
  const fc=$('#fc'),cur=fc.value;fc.innerHTML='<option value="">Todos los canales</option>'+CANALES.map(c=>`<option>${c}</option>`).join('');fc.value=cur;
  const mes=today().slice(0,7);
  const L=D.filter(v=>(!fc.value||v.canal===fc.value)&&($('#fm').value!=='mes'||v.fecha.startsWith(mes))).sort((a,b)=>b.fecha.localeCompare(a.fecha));
@@ -132,11 +144,23 @@ $('#save').onclick=()=>{
 };
 $('#deu').onclick=e=>{const d=e.target.dataset;
  if(d.pay)$('#p-'+d.pay).classList.toggle('open');
+ if(d.edit)$('#e-'+d.edit).classList.toggle('open');
+ if(d.cancelEdit)$('#e-'+d.cancelEdit).classList.remove('open');
+ if(d.saveEdit){const v=view().find(x=>x.id===d.saveEdit),prendas=+$('#e-pre-'+d.saveEdit).value,total=+$('#e-tot-'+d.saveEdit).value;
+    if(!(prendas>0)||!(total>0))return toast('Revisá cantidad y total');
+    if(total<v.pagado)return toast('El total no puede ser menor a lo ya pagado');
+    Q.push({t:'editar',d:{id:d.saveEdit,prendas,total}});sv('q',Q);toast('Venta actualizada ✓');status();sync()}
  if(d.ok){const m=+$('#p-'+d.ok+' input').value;if(!(m>0))return toast('Monto inválido');
   Q.push({t:'pago',d:{vid:d.ok,monto:m,pid:uid(),fecha:today()}});sv('q',Q);toast('Pago registrado ✓');render();status();sync()}
  if(d.wa){const v=view().find(x=>x.id===d.wa);open('https://wa.me/'+v.tel+'?text='+encodeURIComponent(`Hola ${v.cliente}! Te recuerdo que quedó pendiente ${money(v.total-v.pagado)} de tu compra del ${fdate(v.fecha)}. ¡Gracias!`))}};
 $('#fc').onchange=$('#fm').onchange=render;
-$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));['nueva','deu','his'].forEach(t=>$('#v-'+t).hidden=t!==b.dataset.t)});
+const menu=$('#mainMenu'),menuToggle=$('#menuToggle');
+function closeMenu(){menu.classList.remove('open');menuToggle.setAttribute('aria-expanded','false')}
+menuToggle.onclick=()=>{const open=menu.classList.toggle('open');menuToggle.setAttribute('aria-expanded',String(open))};
+$('#syncNow').onclick=()=>{closeMenu();sync()};
+document.addEventListener('click',e=>{if(!e.target.closest('.topbar'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));['nueva','deu','his'].forEach(t=>$('#v-'+t).hidden=t!==b.dataset.t);$('#pageTitle').textContent={nueva:'Nueva venta',deu:'Quién me debe',his:'Historial'}[b.dataset.t]});
 addEventListener('online',()=>{status();sync()});addEventListener('offline',status);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(Q.length)sync()},30000);
