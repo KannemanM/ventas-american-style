@@ -1,0 +1,36 @@
+:root{--bg:#faf7f4;--card:#fff;--ink:#2a2420;--mut:#8a7f76;--ac:#c2547a;--ok:#2f8f5b;--bad:#c0392b;--ln:#eae3dc}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:auto;padding:16px}
+h2{margin:4px 0 14px;font-size:20px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input,select{width:100%;padding:12px;font-size:17px;border:1px solid var(--ln);border-radius:10px;background:#fff}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:11px 4px;font-size:14px;border:1px solid var(--ln);border-radius:10px;background:#fff}
+.seg button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.btn{width:100%;padding:14px;font-size:17px;border:0;border-radius:12px;background:var(--ac);color:#fff;margin-top:16px}
+.btn.s{width:auto;padding:9px 14px;font-size:14px;margin:0}.btn.g{background:#fff;color:var(--ac);border:1px solid var(--ac)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mut{color:var(--mut);font-size:13px}.debe{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}
+.prev{margin-top:10px;font-weight:600}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.pay{display:none;gap:8px;margin-top:10px}.pay.open{display:flex}.pay input{flex:1}
+.edit-panel{display:none;margin-top:10px}.edit-panel.open{display:block}.edit-panel label{margin:10px 0 4px}.edit-panel input{padding:9px;font-size:16px}
+.debt-item summary{cursor:pointer}.debt-item summary>span:first-child{min-width:0;overflow-wrap:anywhere}.debt-item summary>span:last-child{white-space:nowrap}.debt-details{padding-top:8px}
+.topbar{display:flex;align-items:center;justify-content:space-between;position:relative;margin:4px 0 14px}
+.topbar h2{margin:0}
+.menu-toggle{width:44px;height:44px;border:1px solid var(--ln);border-radius:10px;background:#fff;color:var(--ink);font-size:22px;line-height:1}
+.menu{position:absolute;top:50px;right:0;z-index:8;min-width:190px;padding:6px;background:#fff;border:1px solid var(--ln);border-radius:10px;box-shadow:0 8px 24px #2a242026;display:none}
+.menu.open{display:block}.menu a,.menu button{display:block;width:100%;padding:12px;border:0;border-radius:7px;background:#fff;color:var(--ink);text-align:left;text-decoration:none;font:inherit}
+.menu a:hover,.menu button:hover{background:var(--bg)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:14px 4px 18px;border:0;background:none;font-size:14px;color:var(--mut)}nav button.on{color:var(--ac);font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.sum div{text-align:center}.sum b{display:block;font-size:17px}
+.history-item summary{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;cursor:pointer;list-style:none}.history-item summary::-webkit-details-marker{display:none}.history-item summary::marker{content:""}.history-item summary>b{min-width:0;overflow-wrap:anywhere}.history-values{display:flex;flex-shrink:0;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}.history-total{font-size:inherit}.history-details{margin-top:8px;padding-top:8px;border-top:1px solid var(--ln);line-height:1.6}
+#st{font-size:13px;text-align:center;padding:6px;border-radius:8px;margin-bottom:10px;background:#fff3d6;color:#7a5b00;overflow-wrap:anywhere;display:none}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90%}
+.login-screen{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:var(--bg)}
+.login-screen[hidden]{display:none}
+.login-panel{width:min(100%,380px);padding:24px;background:var(--card);border:1px solid var(--ln);border-radius:14px}
+.login-panel h1{margin:0 0 8px;font-size:23px}
+.login-panel>p:not(.login-error){margin:0 0 20px}
+.login-error{min-height:1.3em;margin:8px 0 0;color:var(--bad);font-size:13px}
+.login-panel .btn{margin-top:8px}
